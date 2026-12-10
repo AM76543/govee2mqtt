@@ -543,7 +543,7 @@ struct GetDeviceScenesResponse {
     pub request_id: String,
     pub code: u32,
     #[serde(rename = "msg")]
-    pub message: String,
+    #[serde(default)] pub message: Option<String>,
     pub payload: GetDeviceScenesResponsePayload,
 }
 
