@@ -5,8 +5,11 @@ ARG BUILD_FROM
 FROM rust:1-bookworm AS builder
 ARG GOVEE_REPO=https://github.com/AM76543/govee2mqtt.git
 ARG GOVEE_REF=main
+# Supervisor passes BUILD_VERSION; using it here busts the Docker cache
+# so each add-on version bump re-clones and rebuilds the fork.
+ARG BUILD_VERSION
 WORKDIR /src
-RUN git clone --depth 1 --branch "${GOVEE_REF}" "${GOVEE_REPO}" . \
+RUN echo "building ${BUILD_VERSION}" && git clone --depth 1 --branch "${GOVEE_REF}" "${GOVEE_REPO}" . \
  && cargo build --release \
  && cp target/release/govee /govee
 

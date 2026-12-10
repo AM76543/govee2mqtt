@@ -229,8 +229,22 @@ impl GoveeApiClient {
     ) -> anyhow::Result<Vec<DeviceCapability>> {
         let mut result = vec![];
 
-        let scene_caps = self.get_device_scenes(device).await?;
-        let diy_caps = self.get_device_diy_scenes(device).await?;
+        // Groups (sku GeneralGroup) and some devices return errors such as
+        // "devices not exist" from these endpoints; don't let that be fatal.
+        let scene_caps = match self.get_device_scenes(device).await {
+            Ok(caps) => caps,
+            Err(err) => {
+                log::warn!("get_device_scenes for {}: {err:#}", device.device);
+                vec![]
+            }
+        };
+        let diy_caps = match self.get_device_diy_scenes(device).await {
+            Ok(caps) => caps,
+            Err(err) => {
+                log::warn!("get_device_diy_scenes for {}: {err:#}", device.device);
+                vec![]
+            }
+        };
         let undoc_caps =
             match GoveeUndocumentedApi::synthesize_platform_api_scene_list(&device.sku).await {
                 Ok(caps) => caps,
