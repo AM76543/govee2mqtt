@@ -541,9 +541,10 @@ impl GoveeApiClient {
 struct GetDeviceScenesResponse {
     #[serde(rename = "requestId")]
     pub request_id: String,
+    #[serde(default)]
     pub code: u32,
-    #[serde(rename = "msg")]
-    #[serde(default)] pub message: Option<String>,
+    #[serde(rename = "msg", default)]
+    pub message: Option<String>,
     pub payload: GetDeviceScenesResponsePayload,
 }
 
@@ -595,9 +596,10 @@ struct ControlDeviceCapability {
 struct ControlDeviceResponse {
     #[serde(rename = "requestId")]
     pub request_id: String,
+    #[serde(default)]
     pub code: u32,
-    #[serde(rename = "msg")]
-    pub message: String,
+    #[serde(rename = "msg", default)]
+    pub message: Option<String>,
 
     pub capability: ControlDeviceResponseCapability,
 }
@@ -630,9 +632,10 @@ struct GetDeviceStateRequestPayload {
 struct GetDeviceStateResponse {
     #[serde(rename = "requestId")]
     pub request_id: String,
+    #[serde(default)]
     pub code: u32,
-    #[serde(rename = "msg")]
-    pub message: String,
+    #[serde(rename = "msg", default)]
+    pub message: Option<String>,
     pub payload: HttpDeviceState,
 }
 
@@ -981,8 +984,8 @@ pub fn from_json<T: serde::de::DeserializeOwned, S: AsRef<[u8]>>(text: S) -> any
 
 #[derive(Deserialize, Debug)]
 struct EmbeddedRequestStatus {
-    #[serde(alias = "msg")]
-    message: String,
+    #[serde(alias = "msg", default)]
+    message: Option<String>,
     #[serde(alias = "code")]
     status: u16,
 }
@@ -1018,7 +1021,7 @@ pub async fn json_body<T: serde::de::DeserializeOwned>(
                     content: format!(
                         "Request to {url} failed with code {code} {message}. Full response: {}",
                         String::from_utf8_lossy(&data),
-                        message = status.message
+                        message = status.message.as_deref().unwrap_or("")
                     ),
                 })
                 .with_context(|| format!("parsing {url} response"));
@@ -1028,7 +1031,7 @@ pub async fn json_body<T: serde::de::DeserializeOwned>(
                 "Request to {url} failed with status={status} {message}. Full response was: {}",
                 String::from_utf8_lossy(&data),
                 status = status.status,
-                message = status.message,
+                message = status.message.as_deref().unwrap_or(""),
             );
         }
     }
@@ -1158,5 +1161,16 @@ mod test {
             serde_json::to_string(&DeviceType::Other("something".to_string())).unwrap(),
             "\"something\""
         );
+    }
+}
+
+#[cfg(test)]
+mod null_msg_tests {
+    use super::*;
+    #[test]
+    fn scenes_response_with_null_msg_and_no_code() {
+        let j = br#"{"requestId":"uuid","msg":null,"payload":{"sku":"GeneralGroup","device":"13729504","capabilities":[{"type":"devices.capabilities.dynamic_scene","instance":"lightScene","parameters":{"dataType":"ENUM","options":[{"name":"Bonfire","value":{"id":5,"paramId":0}},{"name":"A.T.Field","value":{"id":48,"paramId":0}}]}}]}}"#;
+        let r: GetDeviceScenesResponse = from_json(j).unwrap();
+        assert_eq!(r.payload.capabilities.len(), 1);
     }
 }
